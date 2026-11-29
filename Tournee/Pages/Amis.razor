@@ -1,0 +1,110 @@
+@page "/amis"
+@inject AppState State
+@inject IJSRuntime JS
+
+<PageTitle>Amis · C'est ma tournée</PageTitle>
+
+<h1>Les amis</h1>
+
+<form class="add-row" @onsubmit="Add">
+    <input @bind="newName" placeholder="Prénom" maxlength="24" aria-label="Prénom" />
+    <button type="submit" class="btn btn-primary">Ajouter</button>
+</form>
+
+<p class="hint">
+    Activez les amis présents ce soir. La prochaine tournée revient à la personne présente
+    qui a payé il y a le plus longtemps. À égalité, l'ordre de la liste départage.
+</p>
+
+@if (State.Data.Friends.Count == 0)
+{
+    <p class="empty">Personne pour l'instant.</p>
+}
+
+@{ var suggestedId = State.SuggestedPayer?.Id; }
+<ul class="list">
+    @for (var i = 0; i < State.Data.Friends.Count; i++)
+    {
+        var friend = State.Data.Friends[i];
+        var isFirst = i == 0;
+        var isLast = i == State.Data.Friends.Count - 1;
+        var (rounds, spent, _) = State.StatsFor(friend.Id);
+        <li class="row @(friend.IsHere ? "" : "absent")" @key="friend.Id">
+            <label class="switch" title="Présence ce soir">
+                <input type="checkbox" checked="@friend.IsHere" @onchange="() => State.ToggleHere(friend.Id)" aria-label="Présence ce soir : @friend.Name" />
+                <span></span>
+            </label>
+
+            @if (editingId == friend.Id)
+            {
+                <form class="row-main row-edit" @onsubmit="() => Rename(friend.Id)">
+                    <input @bind="editName" maxlength="24" aria-label="Nouveau prénom" />
+                    <button type="submit" class="icon-btn" aria-label="Valider">✓</button>
+                    <button type="button" class="icon-btn" @onclick="() => editingId = null" aria-label="Annuler">✕</button>
+                </form>
+            }
+            else
+            {
+                <div class="row-main">
+                    <div class="row-title">
+                        <span class="name">@friend.Name</span>
+                        @if (friend.Id == suggestedId)
+                        {
+                            <em class="badge">son tour</em>
+                        }
+                    </div>
+                    <small>
+                        @if (rounds == 0)
+                        {
+                            <text>Aucune tournée payée</text>
+                        }
+                        else
+                        {
+                            @Format.Plural(rounds, "tournée payée", "tournées payées")
+                            @if (spent > 0)
+                            {
+                                <text> · @Format.Euro(spent)</text>
+                            }
+                        }
+                    </small>
+                </div>
+                <div class="row-actions">
+                    <button class="icon-btn" disabled="@isFirst" @onclick="() => State.MoveFriend(friend.Id, -1)" aria-label="Monter">↑</button>
+                    <button class="icon-btn" disabled="@isLast" @onclick="() => State.MoveFriend(friend.Id, 1)" aria-label="Descendre">↓</button>
+                    <button class="icon-btn" @onclick="() => StartEdit(friend)" aria-label="Renommer">✎</button>
+                    <button class="icon-btn" @onclick="() => DeleteAsync(friend)" aria-label="Supprimer">✕</button>
+                </div>
+            }
+        </li>
+    }
+</ul>
+
+@code {
+    private string newName = "";
+    private Guid? editingId;
+    private string editName = "";
+
+    private void Add()
+    {
+        State.AddFriend(newName);
+        newName = "";
+    }
+
+    private void StartEdit(Friend friend)
+    {
+        editingId = friend.Id;
+        editName = friend.Name;
+    }
+
+    private void Rename(Guid id)
+    {
+        State.RenameFriend(id, editName);
+        editingId = null;
+    }
+
+    private async Task DeleteAsync(Friend friend)
+    {
+        if (await JS.ConfirmAsync($"Retirer {friend.Name} de la liste ? Ses tournées restent dans l'historique."))
+            State.DeleteFriend(friend.Id);
+    }
+}

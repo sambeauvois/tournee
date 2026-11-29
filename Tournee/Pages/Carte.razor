@@ -1,0 +1,235 @@
+@page "/carte"
+@inject AppState State
+@inject IJSRuntime JS
+
+<PageTitle>Carte · C'est ma tournée</PageTitle>
+
+<div class="page-head">
+    <h1>La carte</h1>
+    @if (draft is null)
+    {
+        <button class="btn btn-primary" @onclick="New">+ Boisson</button>
+    }
+</div>
+
+<section class="card venue-bar">
+    <div class="venue-row">
+        <label for="venue" class="venue-label">📍 Lieu</label>
+        <VenueSelect Id="venue" OnChanged="CloseForms" />
+        <button class="icon-btn" @onclick="StartRenameVenue" aria-label="Renommer ce lieu">✎</button>
+        <button class="icon-btn" disabled="@(State.Data.Venues.Count <= 1)" @onclick="DeleteVenueAsync" aria-label="Supprimer ce lieu">✕</button>
+    </div>
+    @if (venueForm == VenueForm.None)
+    {
+        <button class="btn btn-ghost" @onclick="StartNewVenue">+ Nouveau lieu</button>
+        @if (State.Data.Venues.Count == 1)
+        {
+            <p class="hint small m0">Une carte par endroit (buvette du foot, café du coin…), chacune avec ses boissons et ses prix.</p>
+        }
+    }
+    else
+    {
+        <form class="form" @onsubmit="SaveVenue">
+            <label>
+                @(venueForm == VenueForm.New ? "Nom du nouveau lieu" : "Nouveau nom")
+                <input @bind="venueName" @bind:event="oninput" maxlength="30" placeholder="ex. Buvette du foot" required />
+            </label>
+            @if (venueForm == VenueForm.New)
+            {
+                <fieldset class="picker category-picker">
+                    <legend>Carte de départ</legend>
+                    <div class="chips">
+                        @foreach (var (source, label) in VenueSources)
+                        {
+                            <button type="button" class="chip-btn @(venueSource == source ? "on" : "")" @onclick="() => venueSource = source">@label</button>
+                        }
+                    </div>
+                </fieldset>
+            }
+            <div class="form-actions">
+                <button type="button" class="btn btn-ghost" @onclick="() => venueForm = VenueForm.None">Annuler</button>
+                <button type="submit" class="btn btn-primary">@(venueForm == VenueForm.New ? "Créer" : "Renommer")</button>
+            </div>
+        </form>
+    }
+</section>
+
+@if (draft is not null)
+{
+    <form class="card form" @onsubmit="Save">
+        <div class="form-preview">
+            <GlassIcon Glass="draft.Glass" Color="@draft.Color" Size="56" />
+        </div>
+        <label>
+            Nom
+            <input @bind="draft.Name" @bind:event="oninput" required maxlength="30" placeholder="ex. Bière blonde" />
+        </label>
+        <fieldset class="picker category-picker">
+            <legend>Sorte</legend>
+            <div class="chips">
+                @foreach (var category in State.Categories)
+                {
+                    <button type="button" class="chip-btn @(category == draft.Category ? "on" : "")" @onclick="() => draft.Category = category">@category</button>
+                }
+            </div>
+            <input @bind="draft.Category" @bind:event="oninput" maxlength="24" placeholder="ou une nouvelle sorte…" aria-label="Sorte" />
+        </fieldset>
+        <fieldset class="picker glass-picker">
+            <legend>Verre</legend>
+            @foreach (var glass in Enum.GetValues<GlassType>())
+            {
+                <button type="button" class="glass-opt @(glass == draft.Glass ? "on" : "")" @onclick="() => draft.Glass = glass">
+                    <GlassIcon Glass="glass" Color="@draft.Color" Size="28" />
+                    <span>@glass.Label()</span>
+                </button>
+            }
+        </fieldset>
+        <div class="form-row">
+            <label>
+                Couleur
+                <input type="color" @bind="draft.Color" @bind:event="oninput" />
+            </label>
+            <label class="grow">
+                Prix en € (facultatif)
+                @* Champ texte (et non « number ») : sur iPhone, un champ numérique perd les prix tapés avec une virgule. *@
+                <input type="text" inputmode="decimal" @bind="priceText" @bind:event="oninput" placeholder="ex. 3,50" maxlength="8" />
+            </label>
+        </div>
+        @if (priceError)
+        {
+            <p class="error m0" role="alert">Prix invalide : tapez par exemple 3,50 (ou laissez vide).</p>
+        }
+        <div class="form-actions">
+            <button type="button" class="btn btn-ghost" @onclick="() => draft = null">Annuler</button>
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </div>
+    </form>
+}
+
+@foreach (var group in State.DrinkGroups)
+{
+    var drinks = group.ToList();
+    <h2 class="group-title" @key="group.Key">@group.Key</h2>
+<ul class="list">
+    @for (var i = 0; i < drinks.Count; i++)
+    {
+        var drink = drinks[i];
+        var isFirst = i == 0;
+        var isLast = i == drinks.Count - 1;
+        <li class="row" @key="drink.Id">
+            <GlassIcon Glass="drink.Glass" Color="@drink.Color" Size="30" />
+            <div class="row-main">
+                <span>@drink.Name</span>
+                <small>@(drink.Price is decimal p ? Format.Euro(p) : "pas de prix")</small>
+            </div>
+            <div class="row-actions">
+                <button class="icon-btn" disabled="@isFirst" @onclick="() => State.MoveDrink(drink.Id, -1)" aria-label="Monter">↑</button>
+                <button class="icon-btn" disabled="@isLast" @onclick="() => State.MoveDrink(drink.Id, 1)" aria-label="Descendre">↓</button>
+                <button class="icon-btn" @onclick="() => Edit(drink)" aria-label="Modifier">✎</button>
+                <button class="icon-btn" @onclick="() => DeleteAsync(drink)" aria-label="Supprimer">✕</button>
+            </div>
+        </li>
+    }
+</ul>
+}
+
+@if (State.MissingDefaultDrinks is { Count: > 0 } missing)
+{
+    <section class="card suggest">
+        <p class="m0">
+            Pas sur votre carte, mais proposées par défaut :
+            <span class="hint">@string.Join(", ", missing.Select(d => d.Name))</span>
+        </p>
+        <button class="btn" @onclick="State.AddMissingDefaultDrinks">+ Les ajouter</button>
+    </section>
+}
+
+@code {
+    private enum VenueForm { None, New, Rename }
+    private VenueForm venueForm;
+    private string venueName = "";
+    private AppState.VenueSource venueSource = AppState.VenueSource.CopyCurrent;
+
+    private (AppState.VenueSource Source, string Label)[] VenueSources =>
+    [
+        (AppState.VenueSource.CopyCurrent, $"Copie de « {State.CurrentVenue.Name} »"),
+        (AppState.VenueSource.Default, "Carte par défaut"),
+        (AppState.VenueSource.Empty, "Vide"),
+    ];
+
+    private void CloseForms()
+    {
+        draft = null;
+        venueForm = VenueForm.None;
+    }
+
+    private void StartNewVenue()
+    {
+        venueForm = VenueForm.New;
+        venueName = "";
+        venueSource = AppState.VenueSource.CopyCurrent;
+    }
+
+    private void StartRenameVenue()
+    {
+        venueForm = VenueForm.Rename;
+        venueName = State.CurrentVenue.Name;
+    }
+
+    private void SaveVenue()
+    {
+        if (string.IsNullOrWhiteSpace(venueName)) return;
+        if (venueForm == VenueForm.New) State.AddVenue(venueName, venueSource);
+        else State.RenameVenue(State.CurrentVenue.Id, venueName);
+        CloseForms();
+    }
+
+    private async Task DeleteVenueAsync()
+    {
+        var venue = State.CurrentVenue;
+        if (await JS.ConfirmAsync($"Supprimer le lieu « {venue.Name} » et sa carte ? L'historique est conservé."))
+            State.DeleteVenue(venue.Id);
+    }
+
+    private Drink? draft;
+    private string priceText = "";
+    private bool priceError;
+
+    private void New()
+    {
+        draft = new Drink { Category = State.Drinks.FirstOrDefault()?.Category ?? DefaultData.Bieres };
+        priceText = "";
+        priceError = false;
+    }
+
+    private void Edit(Drink drink)
+    {
+        draft = drink.Clone();
+        priceText = drink.Price is decimal p ? Format.Amount(p) : "";
+        priceError = false;
+    }
+
+    private void Save()
+    {
+        if (draft is null || string.IsNullOrWhiteSpace(draft.Name)) return;
+        if (!Format.TryParsePrice(priceText, out var price))
+        {
+            priceError = true;
+            return;
+        }
+        priceError = false;
+        draft.Name = draft.Name.Trim();
+        draft.Price = price;
+        State.UpsertDrink(draft);
+        draft = null;
+    }
+
+    private async Task DeleteAsync(Drink drink)
+    {
+        if (await JS.ConfirmAsync($"Retirer « {drink.Name} » de la carte ?"))
+        {
+            if (draft?.Id == drink.Id) draft = null;
+            State.DeleteDrink(drink.Id);
+        }
+    }
+}

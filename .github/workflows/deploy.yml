@@ -1,0 +1,61 @@
+# Publie l'app sur GitHub Pages à chaque push sur main (ou à la demande depuis l'onglet Actions).
+name: Publier sur GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      # L'app est servie sur https://<compte>.github.io/<dépôt>/ : le <base href> doit le savoir.
+      # On le change AVANT la compilation pour que les empreintes du service worker (mode hors
+      # connexion) correspondent au fichier publié. Un dépôt <compte>.github.io est servi à la racine.
+      - name: Adapter le chemin de base
+        run: |
+          repo="${{ github.event.repository.name }}"
+          if [[ "$repo" != *.github.io ]]; then
+            sed -i "s|<base href=\"/\" />|<base href=\"/$repo/\" />|" Tournee/wwwroot/index.html
+          fi
+          grep -n "<base href" Tournee/wwwroot/index.html
+
+      - name: Compiler
+        run: dotnet publish Tournee/Tournee.csproj -c Release -o publish
+
+      # 404.html = index.html : un lien direct (…/carte) ouvre quand même l'app.
+      # .nojekyll : GitHub ne doit pas ignorer le dossier _framework.
+      - name: Préparer le site statique
+        run: |
+          cp publish/wwwroot/index.html publish/wwwroot/404.html
+          touch publish/wwwroot/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: publish/wwwroot
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

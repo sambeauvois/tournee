@@ -1,0 +1,59 @@
+﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject AppState State
+
+<div class="app">
+    <header class="topbar">
+        <a href="" class="brand">
+            <GlassIcon Glass="GlassType.Pinte" Color="@Drink.DefaultColor" Size="20" />
+            <span>C'est ma tournée</span>
+        </a>
+        <a href="a-propos" class="tip-link">🍺 Offrir un verre</a>
+    </header>
+
+    <main class="content">
+        @if (State.IsLoaded)
+        {
+            @Body
+        }
+        else
+        {
+            <p class="loading">Chargement…</p>
+        }
+    </main>
+
+    <nav class="tabbar" aria-label="Navigation principale">
+        <NavLink href="" Match="NavLinkMatch.All" class="tab">
+            <svg viewBox="0 0 24 24"><path d="M5 4h11v16H5z M16 8h2a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2 M8 8v8 M12 8v8" /></svg>
+            <span>Tournée</span>
+            @if (State.IsLoaded && State.CurrentCount > 0)
+            {
+                <span class="tab-badge">@State.CurrentCount</span>
+            }
+        </NavLink>
+        <NavLink href="carte" class="tab">
+            <svg viewBox="0 0 24 24"><path d="M9 6h11 M9 12h11 M9 18h11 M4.5 6h.01 M4.5 12h.01 M4.5 18h.01" /></svg>
+            <span>Carte</span>
+        </NavLink>
+        <NavLink href="amis" class="tab">
+            <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><circle cx="17" cy="9" r="2.5" /><path d="M16 14.1c2.8.4 5 2.8 5 5.9" /></svg>
+            <span>Amis</span>
+        </NavLink>
+        <NavLink href="historique" class="tab">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.2 2" /></svg>
+            <span>Historique</span>
+        </NavLink>
+    </nav>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        State.Changed += OnStateChanged;
+        State.Load();
+    }
+
+    private void OnStateChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => State.Changed -= OnStateChanged;
+}

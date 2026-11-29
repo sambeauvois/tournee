@@ -1,0 +1,70 @@
+@page "/historique"
+@inject AppState State
+@inject IJSRuntime JS
+
+<PageTitle>Historique · C'est ma tournée</PageTitle>
+
+<div class="page-head">
+    <h1>Historique</h1>
+    @if (State.Data.History.Count > 0)
+    {
+        <button class="btn btn-ghost danger" @onclick="ClearAsync">Tout effacer</button>
+    }
+</div>
+
+@if (State.Data.History.Count == 0)
+{
+    <p class="empty">Aucune tournée enregistrée.<br />Validez une tournée avec « ✓ Payée » pour la retrouver ici.</p>
+}
+else
+{
+    var history = State.Data.History;
+    var showVenue = State.Data.Venues.Count > 1;
+    var spent = history.Sum(r => r.Total ?? 0);
+    <section class="card stats">
+        <div><strong>@history.Count</strong><span>@Format.PluralWord(history.Count, "tournée", "tournées")</span></div>
+        <div><strong>@history.Sum(r => r.GlassCount)</strong><span>verres</span></div>
+        <div><strong>@(spent > 0 ? Format.Euro(spent) : "—")</strong><span>dépensés</span></div>
+    </section>
+
+    @foreach (var round in history)
+    {
+        <article class="card round" @key="round.Id">
+            <header>
+                <strong>@(round.PayerName ?? "Sans payeur")</strong>
+                <time>@Format.Date(round.Date)</time>
+            </header>
+            @if (showVenue && round.VenueName is not null)
+            {
+                <p class="round-venue">📍 @round.VenueName</p>
+            }
+            <p class="round-lines">
+                @foreach (var line in round.Lines)
+                {
+                    <span class="chip">
+                        <GlassIcon Glass="line.Glass" Color="@line.Color" Size="16" />
+                        @line.Quantity × @line.DrinkName
+                    </span>
+                }
+            </p>
+            <footer>
+                <span>@Format.Plural(round.GlassCount, "verre", "verres")@(round.Total is decimal t ? $" · {Format.Euro(t)}" : "")</span>
+                <button class="icon-btn" @onclick="() => DeleteAsync(round)" aria-label="Supprimer cette tournée">✕</button>
+            </footer>
+        </article>
+    }
+}
+
+@code {
+    private async Task DeleteAsync(Round round)
+    {
+        if (await JS.ConfirmAsync("Supprimer cette tournée de l'historique ?"))
+            State.DeleteRound(round.Id);
+    }
+
+    private async Task ClearAsync()
+    {
+        if (await JS.ConfirmAsync("Effacer tout l'historique ? Cette action est définitive."))
+            State.ClearHistory();
+    }
+}

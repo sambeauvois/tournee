@@ -1,0 +1,60 @@
+@inject AppState State
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+@* Panneau « Envoyer la commande » : QR code à scanner, ou lien à envoyer par message. *@
+<div class="sheet-backdrop" @onclick="OnClose"></div>
+<section class="sheet" role="dialog" aria-modal="true" aria-labelledby="send-title">
+    <header class="sheet-head">
+        <h2 id="send-title">Envoyer la commande</h2>
+        <button class="icon-btn" @onclick="OnClose" aria-label="Fermer">✕</button>
+    </header>
+
+    <p class="hint m0">Faites scanner ce code avec l'appareil photo de l'autre téléphone :</p>
+    <div class="qr-box">
+        <QrCode Value="@link" Label="QR code de la commande" />
+    </div>
+    <p class="hint small m0">La commande s'ouvre dans « C'est ma tournée » sur l'autre téléphone, prête à être passée.</p>
+
+    <div class="btn-row">
+        <button class="btn btn-primary grow" @onclick="ShareAsync">Envoyer par message</button>
+        <button class="btn" @onclick="CopyAsync">Copier le lien</button>
+    </div>
+    @if (feedback is not null)
+    {
+        <p class="hint small m0" role="status">@feedback</p>
+    }
+</section>
+
+@code {
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private string link = "";
+    private string text = "";
+    private string? feedback;
+
+    protected override void OnInitialized()
+    {
+        var order = State.CreateSharedOrder();
+        link = OrderLink.Build(Nav.BaseUri, order);
+        text = OrderLink.ToText(order, State.CurrentRound.Total);
+    }
+
+    private async Task ShareAsync()
+    {
+        var result = await JS.InvokeAsync<string>("tournee.share", "C'est ma tournée",
+            $"{text}\n\nOuvrir la commande dans l'app :", link);
+        feedback = result switch
+        {
+            "copied" => "Partage indisponible ici : message et lien copiés dans le presse-papiers.",
+            "failed" => "Impossible de partager sur cet appareil.",
+            _ => null
+        };
+    }
+
+    private async Task CopyAsync()
+    {
+        var ok = await JS.InvokeAsync<bool>("tournee.copy", link);
+        feedback = ok ? "Lien copié." : "Impossible de copier le lien.";
+    }
+}

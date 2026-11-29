@@ -1,0 +1,102 @@
+@page "/a-propos"
+@using System.Text.Json
+@inject AppState State
+@inject IJSRuntime JS
+@inject IConfiguration Config
+
+<PageTitle>À propos · C'est ma tournée</PageTitle>
+
+<Toast @ref="toast" />
+
+<h1>À propos</h1>
+
+<section class="card tip-card">
+    <GlassIcon Glass="GlassType.Pinte" Color="@Drink.DefaultColor" Size="56" />
+    <h2>Offrir un verre au développeur</h2>
+    <p>
+        L'app est gratuite, sans pub et sans pistage. Si elle vous rend service,
+        vous pouvez offrir un verre (virtuel) pour soutenir son développement. Santé !
+    </p>
+    @if (!string.IsNullOrWhiteSpace(tipUrl))
+    {
+        <a class="btn btn-primary" href="@tipUrl" target="_blank" rel="noopener">🍺 Offrir un verre</a>
+    }
+    else
+    {
+        <p class="hint m0">Lien de soutien pas encore configuré (<code>wwwroot/appsettings.json</code> → <code>Soutien:Url</code>).</p>
+    }
+</section>
+
+<section class="card">
+    <h2>Installer sur Android</h2>
+    <ol class="steps">
+        <li>Ouvrez cette page dans Chrome.</li>
+        <li>Menu <strong>⋮</strong> → <strong>Ajouter à l'écran d'accueil</strong> (ou <strong>Installer l'application</strong>).</li>
+        <li>L'app s'ouvre ensuite comme les autres, même sans connexion.</li>
+    </ol>
+</section>
+
+<section class="card">
+    <h2>Installer sur iPhone / iPad</h2>
+    <ol class="steps">
+        <li>Ouvrez cette page dans Safari (iOS 16.4 ou plus récent).</li>
+        <li>Bouton <strong>Partager</strong> (carré avec une flèche) → <strong>Sur l'écran d'accueil</strong>.</li>
+        <li>Utilisez ensuite l'app depuis son icône : sur iPhone, ses données sont séparées de celles de Safari
+            et ne sont pas effacées, alors que Safari efface celles des sites non visités depuis 7 jours.</li>
+    </ol>
+</section>
+
+<section class="card">
+    <h2>Vos données</h2>
+    <p class="hint">
+        Tout est enregistré sur ce téléphone uniquement : rien n'est envoyé sur Internet.
+        Effacer les données du navigateur efface aussi l'app, pensez à faire une sauvegarde.
+    </p>
+    <div class="btn-row">
+        <button class="btn" @onclick="ExportAsync">Sauvegarder</button>
+        <label class="btn">
+            Restaurer
+            <InputFile OnChange="ImportAsync" accept=".json,application/json" class="visually-hidden" />
+        </label>
+        <button class="btn btn-ghost danger" @onclick="ResetAsync">Réinitialiser</button>
+    </div>
+</section>
+
+<p class="version">C'est ma tournée · version 1.0</p>
+
+@code {
+    private Toast toast = default!;
+    private string? tipUrl;
+
+    protected override void OnInitialized() => tipUrl = Config["Soutien:Url"];
+
+    private async Task ExportAsync()
+    {
+        await JS.InvokeVoidAsync("tournee.download", $"tournee-{DateTime.Now:yyyy-MM-dd}.json", State.Export());
+    }
+
+    private async Task ImportAsync(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            using var reader = new StreamReader(e.File.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024));
+            var json = await reader.ReadToEndAsync();
+            if (!await JS.ConfirmAsync("Remplacer toutes les données actuelles par cette sauvegarde ?")) return;
+            State.Import(json);
+            toast.Show("Sauvegarde restaurée");
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or NotSupportedException)
+        {
+            toast.Show("Ce fichier n'est pas une sauvegarde valide");
+        }
+    }
+
+    private async Task ResetAsync()
+    {
+        if (await JS.ConfirmAsync("Tout effacer (carte, amis, historique) et repartir de zéro ?"))
+        {
+            State.Reset();
+            toast.Show("Données réinitialisées");
+        }
+    }
+}

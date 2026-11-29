@@ -1,0 +1,33 @@
+@implements IDisposable
+@inject AppState State
+
+@* Liste déroulante des lieux : change le lieu actuel. *@
+<select id="@Id" class="select-strong" value="@State.CurrentVenue.Id" @onchange="OnChange" aria-label="Lieu">
+    @foreach (var venue in State.Data.Venues)
+    {
+        <option value="@venue.Id">@venue.Name</option>
+    }
+</select>
+
+@code {
+    [Parameter] public string? Id { get; set; }
+
+    /// <summary>Appelé après le changement de lieu. Obligatoire : c'est ce rappel qui fait redessiner
+    /// la page parente (Blazor ne redessine pas d'office un parent quand un enfant modifie l'état).</summary>
+    [Parameter, EditorRequired] public EventCallback OnChanged { get; set; }
+
+    // Inversement, Blazor ne redessine pas cet enfant quand la page parente crée, renomme ou supprime
+    // un lieu : la liste se redessine donc elle-même à chaque modification de l'état.
+    protected override void OnInitialized() => State.Changed += OnStateChanged;
+
+    private void OnStateChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => State.Changed -= OnStateChanged;
+
+    private async Task OnChange(ChangeEventArgs e)
+    {
+        if (!Guid.TryParse(e.Value?.ToString(), out var id)) return;
+        State.SwitchVenue(id);
+        await OnChanged.InvokeAsync();
+    }
+}

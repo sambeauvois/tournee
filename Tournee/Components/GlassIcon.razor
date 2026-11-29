@@ -1,0 +1,61 @@
+@* Icône vectorielle d'un verre, remplie avec la couleur de la boisson. *@
+<svg class="glass" viewBox="0 0 48 64" width="@Size" height="@(Size * 4 / 3)" aria-hidden="true">
+    @switch (Glass)
+    {
+        case GlassType.Pinte:
+            <path d="M10.6 18 L37.4 18 L35 58 L13 58 Z" fill="@Color" />
+            <path d="M10 8 L38 8 L37.4 18 L10.6 18 Z" fill="#fff6e0" />
+            <path class="o" d="M10 8 L38 8 L35 58 L13 58 Z" />
+            break;
+        case GlassType.Calice:
+            <path d="M9.2 15 L38.8 15 Q38.6 30 24 33.6 Q9.4 30 9.2 15 Z" fill="@Color" />
+            <path d="M9 7 L39 7 L38.9 15 L9.1 15 Z" fill="#fff6e0" />
+            <path class="o" d="M9 7 L39 7 Q39 30 24 34 Q9 30 9 7 Z" />
+            <path class="line" d="M24 34 L24 52" style="stroke-width:3.5" />
+            <path class="line" d="M14 57 Q24 51 34 57 Z" />
+            break;
+        case GlassType.Ballon:
+            <path d="M12.3 21 L35.7 21 Q37.4 31.5 24 34 Q10.6 31.5 12.3 21 Z" fill="@Color" />
+            <path class="o" d="M12 6 L36 6 Q39 31 24 34 Q9 31 12 6 Z" />
+            <path class="line" d="M24 34 L24 56 M14 58 L34 58" />
+            break;
+        case GlassType.Flute:
+            <path d="M18.4 12 L29.6 12 Q31.2 32 24 38 Q16.8 32 18.4 12 Z" fill="@Color" />
+            <circle cx="22" cy="27" r="0.9" fill="#fff" opacity=".7" />
+            <circle cx="26" cy="20" r="0.9" fill="#fff" opacity=".7" />
+            <circle cx="24" cy="31" r="0.8" fill="#fff" opacity=".7" />
+            <path class="o" d="M18 4 L30 4 Q32 32 24 38 Q16 32 18 4 Z" />
+            <path class="line" d="M24 38 L24 56 M16 58 L32 58" />
+            break;
+        case GlassType.Cocktail:
+            <path d="M9.5 12 L38.5 12 L24 30 Z" fill="@Color" />
+            <path class="line" d="M33 10 L38 2" />
+            <circle cx="33" cy="10" r="3" fill="#7cb342" />
+            <path class="o" d="M6 8 L42 8 L24 30 Z" />
+            <path class="line" d="M24 30 L24 56 M14 58 L34 58" />
+            break;
+        case GlassType.Tumbler:
+            <path d="M10.5 26 L37.5 26 L36 58 L12 58 Z" fill="@Color" />
+            <rect x="15" y="29" width="8" height="8" rx="1.5" fill="#fff" opacity=".3" transform="rotate(-8 19 33)" />
+            <rect x="25" y="33" width="8" height="8" rx="1.5" fill="#fff" opacity=".3" transform="rotate(10 29 37)" />
+            <path class="o" d="M10 16 L38 16 L36 58 L12 58 Z" />
+            break;
+        case GlassType.Tasse:
+            <path d="M9.4 30 L36.6 30 L35 50 Q34 56 28 56 L18 56 Q12 56 11 50 Z" fill="@Color" />
+            <path class="line steam" d="M18 21 Q15 17 18 13 Q21 9 18 5 M28 21 Q25 17 28 13 Q31 9 28 5" />
+            <path class="o" d="M9 26 L37 26 L35 50 Q34 56 28 56 L18 56 Q12 56 11 50 Z" />
+            <path class="line" d="M36.4 32 Q45 31 43 40 Q41 47 35 46 M4 60 L44 60" />
+            break;
+        case GlassType.Shot:
+            <path d="M13.6 38 L34.4 38 L33.3 53 L14.7 53 Z" fill="@Color" />
+            <path class="o" d="M13 30 L35 30 L33 58 L15 58 Z" />
+            <path class="line" d="M15.3 53 L32.7 53" />
+            break;
+    }
+</svg>
+
+@code {
+    [Parameter] public GlassType Glass { get; set; }
+    [Parameter] public string Color { get; set; } = Drink.DefaultColor;
+    [Parameter] public int Size { get; set; } = 48;
+}

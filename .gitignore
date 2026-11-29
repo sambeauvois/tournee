@@ -1,0 +1,14 @@
+# Compilation .NET
+bin/
+obj/
+publish/
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+*.user
+*.suo
+
+# Réglages locaux de Claude Code (chemins propres à ce PC)
+.claude/launch.json
+.claude/settings.local.json

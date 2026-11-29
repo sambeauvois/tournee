@@ -1,0 +1,233 @@
+﻿@page "/"
+@inject AppState State
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+<PageTitle>Tournée · C'est ma tournée</PageTitle>
+
+<Toast @ref="toast" />
+
+@if (showSend)
+{
+    <SendOrderSheet OnClose="() => showSend = false" />
+}
+
+@if (incoming is not null)
+{
+    <section class="card incoming" aria-live="polite">
+        <h2>📥 Commande reçue</h2>
+        @if (incoming.Payer is not null)
+        {
+            <p class="hint m0">Tournée de @incoming.Payer</p>
+        }
+        <ul class="incoming-list">
+            @foreach (var line in incoming.Lines)
+            {
+                <li><strong>@line.Quantity ×</strong> @line.Name</li>
+            }
+        </ul>
+        <div class="btn-row">
+            @if (State.CurrentCount > 0)
+            {
+                <button class="btn btn-primary grow" @onclick="() => TakeIncoming(replace: true)">Remplacer ma tournée</button>
+                <button class="btn" @onclick="() => TakeIncoming(replace: false)">Ajouter</button>
+            }
+            else
+            {
+                <button class="btn btn-primary grow" @onclick="() => TakeIncoming(replace: true)">Prendre la commande</button>
+            }
+            <button class="btn btn-ghost" @onclick="() => incoming = null">Ignorer</button>
+        </div>
+    </section>
+}
+else if (invalidLink)
+{
+    <section class="card incoming">
+        <p class="m0">Ce lien de commande est illisible (incomplet ou abîmé). Demandez à la personne de vous le renvoyer.</p>
+        <button class="btn btn-ghost" @onclick="() => invalidLink = false">OK</button>
+    </section>
+}
+
+@if (State.Data.Venues.Count > 1)
+{
+    <div class="venue-switch">
+        <label for="home-venue">📍</label>
+        <VenueSelect Id="home-venue" OnChanged="() => showRecap = false" />
+    </div>
+}
+
+<section class="payer-bar">
+    @if (State.PresentFriends.Any())
+    {
+        var suggestedId = State.SuggestedPayer?.Id;
+        <label for="payer">C'est la tournée de</label>
+        <select id="payer" class="select-strong" value="@State.CurrentPayer?.Id" @onchange="OnPayerChanged">
+            @foreach (var friend in State.PresentFriends)
+            {
+                <option value="@friend.Id">@friend.Name@(friend.Id == suggestedId ? " (son tour)" : "")</option>
+            }
+        </select>
+    }
+    else
+    {
+        <p class="hint m0"><a href="amis">Ajoutez vos amis</a> pour savoir à qui c'est le tour.</p>
+    }
+</section>
+
+@if (!showRecap)
+{
+    @if (State.Drinks.Count == 0)
+    {
+        <p class="empty">La carte est vide. <a href="carte">Ajoutez des boissons</a>.</p>
+    }
+
+    @foreach (var group in State.DrinkGroups)
+    {
+        var groupCount = group.Sum(d => State.QuantityOf(d.Id));
+        <h2 class="group-title" @key="group.Key">
+            @group.Key
+            @if (groupCount > 0)
+            {
+                <span class="badge">@groupCount</span>
+            }
+        </h2>
+    <div class="drink-grid">
+        @foreach (var drink in group)
+        {
+            var quantity = State.QuantityOf(drink.Id);
+            <div class="tile @(quantity > 0 ? "selected" : "")" @key="drink.Id">
+                <button class="tile-main" @onclick="() => State.AddOne(drink.Id)" aria-label="Ajouter : @drink.Name">
+                    <GlassIcon Glass="drink.Glass" Color="@drink.Color" Size="40" />
+                    <span class="tile-name">@drink.Name</span>
+                    @if (drink.Price is decimal price)
+                    {
+                        <span class="tile-price">@Format.Euro(price)</span>
+                    }
+                </button>
+                @if (quantity > 0)
+                {
+                    <span class="tile-qty">@quantity</span>
+                    <button class="tile-minus" @onclick="() => State.RemoveOne(drink.Id)" aria-label="Retirer : @drink.Name">−</button>
+                }
+            </div>
+        }
+    </div>
+    }
+
+    <div class="action-bar">
+        @if (State.CurrentCount == 0)
+        {
+            @if (State.LastRound is not null)
+            {
+                <button class="btn wide" @onclick="State.RepeatLast">↻ La même chose !</button>
+            }
+            else
+            {
+                <p class="hint center m0">Touchez une boisson pour l'ajouter à la tournée.</p>
+            }
+        }
+        else
+        {
+            <button class="btn btn-ghost" @onclick="ClearAsync">Vider</button>
+            <button class="btn btn-primary grow" @onclick="() => showRecap = true">
+                Récap · @Format.Plural(State.CurrentCount, "verre", "verres")
+                @if (State.CurrentRound.Total is decimal total)
+                {
+                    <span> · @Format.Euro(total)</span>
+                }
+            </button>
+        }
+    </div>
+}
+else
+{
+    var round = State.CurrentRound;
+    <section class="recap">
+        <h1>Pour le serveur</h1>
+        <ul class="recap-list">
+            @foreach (var line in round.Lines)
+            {
+                <li @key="line.DrinkId">
+                    <span class="recap-qty">@line.Quantity ×</span>
+                    <GlassIcon Glass="line.Glass" Color="@line.Color" Size="28" />
+                    <span>@line.DrinkName</span>
+                </li>
+            }
+        </ul>
+        @if (round.Total is decimal total)
+        {
+            <p class="recap-total">
+                Total : <strong>@Format.Euro(total)</strong>
+                @if (round.HasMissingPrices)
+                {
+                    <small class="hint"> (certains prix manquent)</small>
+                }
+            </p>
+        }
+        @if (round.PayerName is not null)
+        {
+            <p class="recap-payer">Tournée de <strong>@round.PayerName</strong></p>
+        }
+    </section>
+
+    <div class="action-bar">
+        <button class="btn btn-ghost" @onclick="() => showRecap = false">← Modifier</button>
+        <button class="btn" @onclick="() => showSend = true">Envoyer</button>
+        <button class="btn btn-primary grow" @onclick="Validate">✓ Payée</button>
+    </div>
+}
+
+@code {
+    private bool showRecap;
+    private bool showSend;
+    private SharedOrder? incoming;
+    private bool invalidLink;
+    private bool hasOrderInUrl;
+    private Toast toast = default!;
+
+    protected override void OnInitialized()
+    {
+        // Ouverture via un lien ou un QR code « …#commande=… » envoyé par quelqu'un.
+        hasOrderInUrl = Nav.Uri.Contains(OrderLink.FragmentPrefix, StringComparison.Ordinal);
+        if (!hasOrderInUrl) return;
+        incoming = OrderLink.TryRead(Nav.Uri);
+        invalidLink = incoming is null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && hasOrderInUrl)
+            await JS.InvokeVoidAsync("tournee.clearHash");
+    }
+
+    private void TakeIncoming(bool replace)
+    {
+        if (incoming is null) return;
+        var added = State.ApplySharedOrder(incoming, replace);
+        incoming = null;
+        showRecap = true;
+        toast.Show(added == 0
+            ? "Commande reçue"
+            : $"Commande reçue · {Format.Plural(added, "boisson ajoutée", "boissons ajoutées")} à la carte");
+    }
+
+    private void OnPayerChanged(ChangeEventArgs e) =>
+        State.SetPayer(Guid.TryParse(e.Value?.ToString(), out var id) ? id : null);
+
+    private async Task ClearAsync()
+    {
+        if (await JS.ConfirmAsync("Vider la tournée en cours ?"))
+            State.ClearCurrent();
+    }
+
+    private void Validate()
+    {
+        var round = State.ValidateCurrent();
+        showRecap = false;
+        if (round is null) return;
+
+        var message = round.PayerName is null ? "Tournée enregistrée." : $"Merci {round.PayerName} !";
+        if (State.SuggestedPayer is { } next) message += $" Prochaine tournée : {next.Name}.";
+        toast.Show(message);
+    }
+}

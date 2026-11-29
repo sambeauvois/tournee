@@ -1,0 +1,32 @@
+@implements IDisposable
+
+@if (message is not null)
+{
+    <div class="toast" role="status">@message</div>
+}
+
+@code {
+    private string? message;
+    private CancellationTokenSource? cts;
+
+    /// <summary>Affiche un message quelques secondes, sans bloquer l'appelant.</summary>
+    public void Show(string text) => _ = ShowAsync(text);
+
+    private async Task ShowAsync(string text)
+    {
+        cts?.Cancel();
+        cts = new CancellationTokenSource();
+        var token = cts.Token;
+        message = text;
+        StateHasChanged();
+        try
+        {
+            await Task.Delay(3500, token);
+            message = null;
+            StateHasChanged();
+        }
+        catch (TaskCanceledException) { }
+    }
+
+    public void Dispose() => cts?.Cancel();
+}

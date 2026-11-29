@@ -1,0 +1,43 @@
+@using System.Text
+@using QRCoder
+
+@* QR code dessiné en SVG, calculé dans l'app : aucun service en ligne n'est appelé. *@
+<svg class="qr" viewBox="0 0 @size @size" shape-rendering="crispEdges" role="img" aria-label="@Label">
+    <rect width="@size" height="@size" fill="#fff" />
+    <path d="@path" fill="#000" />
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+    [Parameter] public string Label { get; set; } = "QR code";
+
+    private string? renderedValue;
+    private int size;
+    private string path = "";
+
+    protected override void OnParametersSet()
+    {
+        if (Value == renderedValue) return;
+        renderedValue = Value;
+
+        using var generator = new QRCodeGenerator();
+        using var data = generator.CreateQrCode(Value, QRCodeGenerator.ECCLevel.L);
+        var matrix = data.ModuleMatrix; // inclut déjà la marge blanche autour du code
+        size = matrix.Count;
+
+        // Une ligne de modules noirs consécutifs = un rectangle : le SVG reste petit.
+        var sb = new StringBuilder();
+        for (var y = 0; y < size; y++)
+        {
+            var row = matrix[y];
+            for (var x = 0; x < size; x++)
+            {
+                if (!row[x]) continue;
+                var start = x;
+                while (x + 1 < size && row[x + 1]) x++;
+                sb.Append($"M{start} {y}h{x - start + 1}v1h-{x - start + 1}z");
+            }
+        }
+        path = sb.ToString();
+    }
+}
