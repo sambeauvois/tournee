@@ -45,3 +45,8 @@ Pièges :
 - Migration : mettre un JSON ancien format (v1 : `Drinks` + `Current` à la racine) dans le localStorage,
   recharger → un lieu « Ma carte », tournée en cours conservée.
 - Prix : « 3,50 € » accepté, « 3,5,0 » → message « Prix invalide ».
+- Partage de carte entre deux utilisateurs : servir `publish\wwwroot` sur DEUX ports (5300 = émetteur,
+  5301 = destinataire : origines différentes, donc données séparées comme deux téléphones). Carte →
+  « 📤 Partager la carte » → copier le lien → l'ouvrir en remplaçant le port → « Ajouter ce lieu » ;
+  rouvrir → « Remplacer… » / « Nouveau lieu » (→ « Nom (2) ») ; lien tronqué → « illisible ».
+  `preview_start` peut garder une ancienne config : lancer `serve.ps1` soi-même en arrière-plan si besoin.

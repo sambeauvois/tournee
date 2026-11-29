@@ -7,9 +7,11 @@
 
 <Toast @ref="toast" />
 
-@if (showSend)
+@if (sendLink is not null)
 {
-    <SendOrderSheet OnClose="() => showSend = false" />
+    <ShareSheet Title="Envoyer la commande" Link="@sendLink" Text="@sendText"
+                Footnote="La commande s'ouvre dans « C'est ma tournée » sur l'autre téléphone, prête à être passée."
+                OnClose="() => sendLink = null" />
 }
 
 @if (incoming is not null)
@@ -40,10 +42,31 @@
         </div>
     </section>
 }
+else if (incomingMenu is not null)
+{
+    var sameName = State.FindVenue(incomingMenu.Name);
+    <section class="card incoming" aria-live="polite">
+        <h2>📥 Carte reçue</h2>
+        <p class="m0"><strong>@incomingMenu.Name</strong> · @Format.Plural(incomingMenu.Drinks.Count, "boisson", "boissons")</p>
+        <p class="hint m0">@string.Join(" · ", incomingMenu.Drinks.Select(d => d.Category).Distinct())</p>
+        <div class="btn-row">
+            @if (sameName is not null)
+            {
+                <button class="btn btn-primary grow" @onclick="() => TakeIncomingMenu(replace: true)">Remplacer ma carte « @sameName.Name »</button>
+                <button class="btn" @onclick="() => TakeIncomingMenu(replace: false)">Nouveau lieu</button>
+            }
+            else
+            {
+                <button class="btn btn-primary grow" @onclick="() => TakeIncomingMenu(replace: false)">Ajouter ce lieu</button>
+            }
+            <button class="btn btn-ghost" @onclick="() => incomingMenu = null">Ignorer</button>
+        </div>
+    </section>
+}
 else if (invalidLink)
 {
     <section class="card incoming">
-        <p class="m0">Ce lien de commande est illisible (incomplet ou abîmé). Demandez à la personne de vous le renvoyer.</p>
+        <p class="m0">Ce lien est illisible (incomplet ou abîmé). Demandez à la personne de vous le renvoyer.</p>
         <button class="btn btn-ghost" @onclick="() => invalidLink = false">OK</button>
     </section>
 }
@@ -172,32 +195,57 @@ else
 
     <div class="action-bar">
         <button class="btn btn-ghost" @onclick="() => showRecap = false">← Modifier</button>
-        <button class="btn" @onclick="() => showSend = true">Envoyer</button>
+        <button class="btn" @onclick="OpenSend">Envoyer</button>
         <button class="btn btn-primary grow" @onclick="Validate">✓ Payée</button>
     </div>
 }
 
 @code {
     private bool showRecap;
-    private bool showSend;
+    private string? sendLink;
+    private string sendText = "";
     private SharedOrder? incoming;
+    private SharedMenu? incomingMenu;
     private bool invalidLink;
-    private bool hasOrderInUrl;
+    private bool hasSharedLink;
     private Toast toast = default!;
 
     protected override void OnInitialized()
     {
-        // Ouverture via un lien ou un QR code « …#commande=… » envoyé par quelqu'un.
-        hasOrderInUrl = Nav.Uri.Contains(OrderLink.FragmentPrefix, StringComparison.Ordinal);
-        if (!hasOrderInUrl) return;
-        incoming = OrderLink.TryRead(Nav.Uri);
-        invalidLink = incoming is null;
+        // Ouverture via un lien ou un QR code envoyé par quelqu'un : « …#commande=… » ou « …#carte=… ».
+        if (ShareLink.CodeFrom(Nav.Uri, OrderLink.FragmentPrefix) is not null)
+        {
+            incoming = OrderLink.TryRead(Nav.Uri);
+            invalidLink = incoming is null;
+        }
+        else if (ShareLink.CodeFrom(Nav.Uri, MenuLink.FragmentPrefix) is not null)
+        {
+            incomingMenu = MenuLink.TryRead(Nav.Uri);
+            invalidLink = incomingMenu is null;
+        }
+        hasSharedLink = incoming is not null || incomingMenu is not null || invalidLink;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && hasOrderInUrl)
+        if (firstRender && hasSharedLink)
             await JS.InvokeVoidAsync("tournee.clearHash");
+    }
+
+    private void OpenSend()
+    {
+        var order = State.CreateSharedOrder();
+        sendLink = OrderLink.Build(Nav.BaseUri, order);
+        sendText = OrderLink.ToText(order, State.CurrentRound.Total) + "\n\nOuvrir la commande dans l'app :";
+    }
+
+    private void TakeIncomingMenu(bool replace)
+    {
+        if (incomingMenu is null) return;
+        var name = State.ImportSharedMenu(incomingMenu, replace);
+        incomingMenu = null;
+        showRecap = false;
+        toast.Show(replace ? $"Carte « {name} » remplacée" : $"Lieu « {name} » ajouté");
     }
 
     private void TakeIncoming(bool replace)

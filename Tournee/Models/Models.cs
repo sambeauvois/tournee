@@ -134,7 +134,24 @@ public class SharedLine
     [JsonPropertyName("g")] public GlassType? Glass { get; set; }
 }
 
+/// <summary>Carte d'un lieu envoyée à un autre utilisateur (lien ou QR code, compressé).</summary>
+public class SharedMenu
+{
+    [JsonPropertyName("n")] public string Name { get; set; } = "";
+    [JsonPropertyName("d")] public List<SharedMenuDrink> Drinks { get; set; } = [];
+}
+
+public class SharedMenuDrink
+{
+    [JsonPropertyName("n")] public string Name { get; set; } = "";
+    [JsonPropertyName("c")] public string? Category { get; set; }
+    [JsonPropertyName("g")] public GlassType? Glass { get; set; }
+    [JsonPropertyName("k")] public string? Color { get; set; }
+    [JsonPropertyName("p")] public decimal? Price { get; set; }
+}
+
 [JsonSourceGenerationOptions(UseStringEnumConverter = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(AppData))]
 [JsonSerializable(typeof(SharedOrder))]
+[JsonSerializable(typeof(SharedMenu))]
 internal partial class AppJsonContext : JsonSerializerContext;

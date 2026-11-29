@@ -18,6 +18,9 @@ Android « Verre – Tu bois quoi ? », qui n'est plus sur le Play Store.
   Celui qui l'ouvre peut la prendre, l'ajouter à sa tournée ou l'ignorer ; les boissons
   qu'il n'a pas sur sa carte y sont ajoutées.
   Le lien pointe vers l'adresse où l'app est hébergée : depuis `localhost`, il ne marche que sur le PC.
+- **Partager une carte** avec un autre utilisateur (page Carte → « 📤 Partager la carte ») :
+  même principe (QR code ou lien, « #carte=… », contenu compressé). Le destinataire l'ajoute comme
+  nouveau lieu, ou remplace sa carte du même nom ; boissons, sortes, verres, couleurs et prix sont repris.
 
 ## Compatibilité
 

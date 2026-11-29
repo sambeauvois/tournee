@@ -180,6 +180,61 @@ public sealed class AppState(IJSRuntime js)
         Save();
     }
 
+    public Venue? FindVenue(string name) =>
+        Data.Venues.FirstOrDefault(v => string.Equals(v.Name, name, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>La carte du lieu actuel, prête à être envoyée à un autre utilisateur.</summary>
+    public SharedMenu CreateSharedMenu() => new()
+    {
+        Name = CurrentVenue.Name,
+        Drinks = Drinks.Select(d => new SharedMenuDrink
+        {
+            Name = d.Name,
+            Category = d.Category,
+            Glass = d.Glass,
+            Color = d.Color,
+            Price = d.Price
+        }).ToList()
+    };
+
+    /// <summary>Ajoute une carte reçue comme nouveau lieu, ou remplace la carte du lieu du même nom
+    /// (sa tournée en cours est alors vidée). Le lieu devient le lieu actuel ; renvoie son nom.</summary>
+    public string ImportSharedMenu(SharedMenu menu, bool replaceSameName)
+    {
+        var drinks = SortByCategory(menu.Drinks.Select(d => new Drink
+        {
+            Name = d.Name,
+            Category = d.Category ?? DefaultData.Autres,
+            Glass = d.Glass ?? GlassType.Tumbler,
+            Color = d.Color ?? Drink.DefaultColor,
+            Price = d.Price
+        }).ToList());
+
+        var venue = replaceSameName ? FindVenue(menu.Name) : null;
+        if (venue is not null)
+        {
+            venue.Drinks = drinks;
+            venue.Current.Clear();
+        }
+        else
+        {
+            venue = new Venue { Name = UniqueVenueName(menu.Name), Drinks = drinks };
+            Data.Venues.Add(venue);
+        }
+
+        Data.CurrentVenueId = venue.Id;
+        Save();
+        return venue.Name;
+    }
+
+    /// <summary>« Buvette », puis « Buvette (2) », « Buvette (3) »… si le nom est déjà pris.</summary>
+    private string UniqueVenueName(string name)
+    {
+        var candidate = name;
+        for (var i = 2; FindVenue(candidate) is not null; i++) candidate = $"{name} ({i})";
+        return candidate;
+    }
+
     /// <summary>Supprime un lieu, sa carte et sa tournée en cours (jamais le dernier lieu).
     /// L'historique garde le nom du lieu.</summary>
     public void DeleteVenue(Guid venueId)

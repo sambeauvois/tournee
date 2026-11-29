@@ -1,8 +1,16 @@
 @page "/carte"
 @inject AppState State
 @inject IJSRuntime JS
+@inject NavigationManager Nav
 
 <PageTitle>Carte · C'est ma tournée</PageTitle>
+
+@if (shareLink is not null)
+{
+    <ShareSheet Title="@($"Partager la carte « {State.CurrentVenue.Name} »")" Link="@shareLink" Text="@shareText"
+                Footnote="Sur l'autre téléphone, la carte s'ajoute comme lieu, avec ses boissons, ses sortes et ses prix."
+                OnClose="() => shareLink = null" />
+}
 
 <div class="page-head">
     <h1>La carte</h1>
@@ -21,7 +29,10 @@
     </div>
     @if (venueForm == VenueForm.None)
     {
-        <button class="btn btn-ghost" @onclick="StartNewVenue">+ Nouveau lieu</button>
+        <div class="btn-row">
+            <button class="btn btn-ghost" @onclick="StartNewVenue">+ Nouveau lieu</button>
+            <button class="btn btn-ghost" disabled="@(State.Drinks.Count == 0)" @onclick="OpenShare">📤 Partager la carte</button>
+        </div>
         @if (State.Data.Venues.Count == 1)
         {
             <p class="hint small m0">Une carte par endroit (buvette du foot, café du coin…), chacune avec ses boissons et ses prix.</p>
@@ -156,6 +167,16 @@
         (AppState.VenueSource.Default, "Carte par défaut"),
         (AppState.VenueSource.Empty, "Vide"),
     ];
+
+    private string? shareLink;
+    private string shareText = "";
+
+    private void OpenShare()
+    {
+        var menu = State.CreateSharedMenu();
+        shareLink = MenuLink.Build(Nav.BaseUri, menu);
+        shareText = MenuLink.ToText(menu);
+    }
 
     private void CloseForms()
     {

@@ -5,8 +5,7 @@ using Tournee.Models;
 
 namespace Tournee.Services;
 
-/// <summary>Transforme une commande en lien (et inversement). La commande est placée après le « # »
-/// de l'adresse : elle n'est jamais envoyée au serveur qui héberge l'app.</summary>
+/// <summary>Transforme une commande en lien (et inversement) : voir <see cref="ShareLink"/>.</summary>
 public static class OrderLink
 {
     public const string FragmentPrefix = "#commande=";
@@ -24,10 +23,7 @@ public static class OrderLink
     /// (ou une commande invalide).</summary>
     public static SharedOrder? TryRead(string uri)
     {
-        var index = uri.IndexOf(FragmentPrefix, StringComparison.Ordinal);
-        if (index < 0) return null;
-        var code = uri[(index + FragmentPrefix.Length)..];
-
+        if (ShareLink.CodeFrom(uri, FragmentPrefix) is not { } code) return null;
         try
         {
             var order = JsonSerializer.Deserialize(Base64Url.DecodeFromChars(code), AppJsonContext.Default.SharedOrder);
@@ -48,19 +44,17 @@ public static class OrderLink
             .Take(MaxLines)
             .Select(l => new SharedLine
             {
-                Name = Truncate(l.Name.Trim(), MaxNameLength),
+                Name = ShareLink.Truncate(l.Name.Trim(), MaxNameLength),
                 Quantity = Math.Min(l.Quantity, MaxQuantity),
-                Category = string.IsNullOrWhiteSpace(l.Category) ? null : Truncate(l.Category.Trim(), 24),
+                Category = string.IsNullOrWhiteSpace(l.Category) ? null : ShareLink.Truncate(l.Category.Trim(), 24),
                 Glass = l.Glass is { } g && Enum.IsDefined(g) ? g : null
             })
             .ToList();
 
         if (lines.Count == 0) return null;
-        var payer = string.IsNullOrWhiteSpace(order.Payer) ? null : Truncate(order.Payer.Trim(), 24);
+        var payer = string.IsNullOrWhiteSpace(order.Payer) ? null : ShareLink.Truncate(order.Payer.Trim(), 24);
         return new SharedOrder { Payer = payer, Lines = lines };
     }
-
-    private static string Truncate(string value, int max) => value.Length <= max ? value : value[..max];
 
     /// <summary>Texte lisible de la commande (pour un SMS, WhatsApp…).</summary>
     public static string ToText(SharedOrder order, decimal? total = null)
