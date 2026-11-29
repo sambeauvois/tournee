@@ -83,6 +83,17 @@ public sealed class AppState(IJSRuntime js)
             }
         }
 
+        if (data.Version < 4)
+        {
+            // « Apéritifs » devient « Alcools », où passent aussi le Blanc-coca et le Blanc-orange.
+            foreach (var drink in data.Venues.SelectMany(v => v.Drinks ?? []))
+            {
+                if (drink.Category == DefaultData.LegacyAperitifs
+                    || (drink.Category == DefaultData.Vins && DefaultData.MovedToAlcools.Any(drink.HasName)))
+                    drink.Category = DefaultData.Alcools;
+            }
+        }
+
         data.Drinks = null;
         data.Current = null;
         data.Version = AppData.CurrentVersion;

@@ -9,7 +9,7 @@ Surface = le navigateur (pages Tournée `/`, Carte `/carte`, Amis `/amis`, Histo
 Toujours tester en taille téléphone (`resize_window` preset `mobile`).
 
 ## Lancer
-- Dev : config `tournee` de `.claude/launch.json` (`dotnet run --project Tournee\Tournee.csproj`, port 5245).
+- Dev : config `tournee-dev` de `.claude/launch.json` (`dotnet run --project Tournee\Tournee.csproj`, port 5245).
   `dotnet run` ne recharge pas à chaud : `preview_stop` puis `preview_start` après chaque modif C#/Razor.
 - Si le projet est dans un dossier au chemin très long, la compilation échoue (« Could not copy the file
   …\obj\…\webcil\….wasm ») : compiler via une jonction au chemin court.
@@ -32,7 +32,7 @@ Pièges :
   onglet de l'app est ouvert. Pour forcer : `getRegistrations()` → `unregister()`, vider `caches`, recharger
   (localStorage conservé).
 - Les boîtes `confirm()` (Vider, supprimer…) bloquent l'outil : `window.confirm = () => true` avant le clic.
-- Données : `localStorage['tournee.data.v1']` (JSON, champ `Version`, actuellement 3). Sauvegarder dans
+- Données : `localStorage['tournee.data.v1']` (JSON, champ `Version`, actuellement 4). Sauvegarder dans
   `sessionStorage` avant une sonde destructive, restaurer après.
 
 ## Parcours utiles

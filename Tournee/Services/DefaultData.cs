@@ -8,11 +8,14 @@ public static class DefaultData
     public const string BieresSpeciales = "Bières spéciales";
     public const string Softs = "Softs";
     public const string Vins = "Vins";
-    public const string Aperitifs = "Apéritifs";
+    public const string Alcools = "Alcools";
     public const string Autres = "Autres";
 
+    /// <summary>Ancien nom de la sorte <see cref="Alcools"/> (jusqu'à la version 3 des données).</summary>
+    public const string LegacyAperitifs = "Apéritifs";
+
     /// <summary>Sortes proposées, dans l'ordre d'affichage.</summary>
-    public static readonly string[] Categories = [Bieres, BieresSpeciales, Softs, Vins, Aperitifs];
+    public static readonly string[] Categories = [Bieres, BieresSpeciales, Softs, Vins, Alcools];
 
     public const string FirstVenueName = "Ma carte";
 
@@ -37,20 +40,24 @@ public static class DefaultData
 
         new() { Category = Vins, Name = "Vin blanc", Glass = GlassType.Ballon, Color = "#e8d77a" },
         new() { Category = Vins, Name = "Vin rouge", Glass = GlassType.Ballon, Color = "#8e1b3a" },
-        new() { Category = Vins, Name = "Blanc-coca", Glass = GlassType.Ballon, Color = "#6b3a1f" },
-        new() { Category = Vins, Name = "Blanc-orange", Glass = GlassType.Ballon, Color = "#f2b347" },
+        new() { Category = Vins, Name = "Vin rosé", Glass = GlassType.Ballon, Color = "#f3a6a0" },
 
-        new() { Category = Aperitifs, Name = "Jet 27", Glass = GlassType.Tumbler, Color = "#2fbf71" },
-        new() { Category = Aperitifs, Name = "Péket", Glass = GlassType.Shot, Color = "#e9ecd8" },
+        new() { Category = Alcools, Name = "Jet 27", Glass = GlassType.Tumbler, Color = "#2fbf71" },
+        new() { Category = Alcools, Name = "Péket", Glass = GlassType.Shot, Color = "#e9ecd8" },
+        new() { Category = Alcools, Name = "Blanc-coca", Glass = GlassType.Ballon, Color = "#6b3a1f" },
+        new() { Category = Alcools, Name = "Blanc-orange", Glass = GlassType.Ballon, Color = "#f2b347" },
     ];
+
+    /// <summary>Boissons rangées dans les Vins jusqu'à la version 3, maintenant dans les Alcools.</summary>
+    public static readonly string[] MovedToAlcools = ["Blanc-coca", "Blanc-orange"];
 
     /// <summary>Sorte de chaque boisson connue (par défaut ou d'anciennes versions), pour les données
     /// enregistrées avant l'ajout des catégories.</summary>
     private static readonly Dictionary<string, string> KnownCategories = new(
         Templates.Select(t => KeyValuePair.Create(t.Name, t.Category))
             .Append(KeyValuePair.Create("Champagne", Vins))
-            .Append(KeyValuePair.Create("Cocktail", Aperitifs))
-            .Append(KeyValuePair.Create("Shooter", Aperitifs))
+            .Append(KeyValuePair.Create("Cocktail", Alcools))
+            .Append(KeyValuePair.Create("Shooter", Alcools))
             .Append(KeyValuePair.Create("Café", Softs)),
         StringComparer.OrdinalIgnoreCase);
 

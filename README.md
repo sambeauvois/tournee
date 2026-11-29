@@ -6,7 +6,7 @@ Android « Verre – Tu bois quoi ? », qui n'est plus sur le Play Store.
 
 - 100 % locale : les données restent sur le téléphone (localStorage), pas de serveur, pas de compte.
 - Sans pub, avec un bouton « Offrir un verre au développeur ».
-- Carte groupée par sorte (Bières, Bières spéciales, Softs, Vins, Apéritifs, + sortes libres).
+- Carte groupée par sorte (Bières, Bières spéciales, Softs, Vins, Alcools, + sortes libres).
 - **Une carte par lieu** (buvette du foot, café du coin…), avec ses boissons et ses prix :
   créée à partir d'une copie, de la carte par défaut ou vide. Les amis et l'historique sont communs ;
   chaque tournée garde le nom du lieu. Chaque lieu garde sa propre tournée en cours.
