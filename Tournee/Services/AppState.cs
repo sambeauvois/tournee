@@ -94,6 +94,16 @@ public sealed class AppState(IJSRuntime js)
             }
         }
 
+        if (data.Version < 5)
+        {
+            // Blanc-coca et Blanc-orange : verre droit et non plus verre à vin (sauf si changé à la main).
+            foreach (var drink in data.Venues.SelectMany(v => v.Drinks ?? []))
+            {
+                if (drink.Glass == GlassType.Ballon && DefaultData.MovedToAlcools.Any(drink.HasName))
+                    drink.Glass = GlassType.Tumbler;
+            }
+        }
+
         data.Drinks = null;
         data.Current = null;
         data.Version = AppData.CurrentVersion;

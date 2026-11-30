@@ -44,8 +44,8 @@ public static class DefaultData
 
         new() { Category = Alcools, Name = "Jet 27", Glass = GlassType.Tumbler, Color = "#2fbf71" },
         new() { Category = Alcools, Name = "Péket", Glass = GlassType.Shot, Color = "#e9ecd8" },
-        new() { Category = Alcools, Name = "Blanc-coca", Glass = GlassType.Ballon, Color = "#6b3a1f" },
-        new() { Category = Alcools, Name = "Blanc-orange", Glass = GlassType.Ballon, Color = "#f2b347" },
+        new() { Category = Alcools, Name = "Blanc-coca", Glass = GlassType.Tumbler, Color = "#6b3a1f" },
+        new() { Category = Alcools, Name = "Blanc-orange", Glass = GlassType.Tumbler, Color = "#f2b347" },
     ];
 
     /// <summary>Boissons rangées dans les Vins jusqu'à la version 3, maintenant dans les Alcools.</summary>

@@ -31,8 +31,11 @@ Pièges :
 - Après une nouvelle publication, l'ANCIENNE version reste servie (service worker « waiting ») tant qu'un
   onglet de l'app est ouvert. Pour forcer : `getRegistrations()` → `unregister()`, vider `caches`, recharger
   (localStorage conservé).
+- Si `navigator.serviceWorker.register` échoue en local (« An unknown error occurred when fetching the script »,
+  vu le 30/11/2026 dans le navigateur intégré, même sur un port neuf) : souci du navigateur, pas de l'app.
+  Tester alors le hors-ligne et le bandeau « Nouvelle version » sur le site en ligne.
 - Les boîtes `confirm()` (Vider, supprimer…) bloquent l'outil : `window.confirm = () => true` avant le clic.
-- Données : `localStorage['tournee.data.v1']` (JSON, champ `Version`, actuellement 4). Sauvegarder dans
+- Données : `localStorage['tournee.data.v1']` (JSON, champ `Version`, actuellement 5). Sauvegarder dans
   `sessionStorage` avant une sonde destructive, restaurer après.
 
 ## Parcours utiles
