@@ -56,3 +56,50 @@ window.tournee = {
 if (navigator.storage && navigator.storage.persist) {
     navigator.storage.persist().catch(() => { });
 }
+
+// Service worker (hors connexion) + bandeau « Nouvelle version » quand une mise à jour est prête.
+if ("serviceWorker" in navigator) {
+    let reloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (reloading) return;
+        reloading = true;
+        location.reload();
+    });
+
+    const showUpdateBanner = worker => {
+        if (document.getElementById("update-banner")) return;
+        const banner = document.createElement("div");
+        banner.id = "update-banner";
+        banner.className = "update-banner";
+        banner.setAttribute("role", "status");
+        banner.innerHTML = '<span>Nouvelle version disponible</span>'
+            + '<button type="button" class="btn btn-primary">Mettre à jour</button>'
+            + '<button type="button" class="icon-btn" aria-label="Plus tard">✕</button>';
+        const [update, later] = banner.querySelectorAll("button");
+        update.addEventListener("click", () => {
+            update.disabled = true;
+            update.textContent = "Mise à jour…";
+            worker.postMessage({ type: "SKIP_WAITING" });
+        });
+        later.addEventListener("click", () => banner.remove());
+        document.body.appendChild(banner);
+    };
+
+    // Proposée seulement si une version tourne déjà (pas au tout premier lancement).
+    const watch = worker => {
+        const check = () => {
+            if (worker.state === "installed" && navigator.serviceWorker.controller) showUpdateBanner(worker);
+        };
+        check();
+        worker.addEventListener("statechange", check);
+    };
+
+    navigator.serviceWorker.register("service-worker.js", { updateViaCache: "none" }).then(reg => {
+        if (reg.waiting) watch(reg.waiting);
+        reg.addEventListener("updatefound", () => watch(reg.installing));
+        // Une app installée reste ouverte en arrière-plan : vérifier aussi quand on y revient.
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") reg.update().catch(() => { });
+        });
+    });
+}
