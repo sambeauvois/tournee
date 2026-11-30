@@ -104,6 +104,16 @@ public sealed class AppState(IJSRuntime js)
             }
         }
 
+        if (data.Version < 6)
+        {
+            // Le Café d'anciennes cartes était rangé dans les Softs : il passe dans les Boissons chaudes.
+            foreach (var drink in data.Venues.SelectMany(v => v.Drinks ?? []))
+            {
+                if (drink.Category == DefaultData.Softs && drink.HasName("Café"))
+                    drink.Category = DefaultData.BoissonsChaudes;
+            }
+        }
+
         data.Drinks = null;
         data.Current = null;
         data.Version = AppData.CurrentVersion;

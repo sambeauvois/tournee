@@ -9,13 +9,14 @@ public static class DefaultData
     public const string Softs = "Softs";
     public const string Vins = "Vins";
     public const string Alcools = "Alcools";
+    public const string BoissonsChaudes = "Boissons chaudes";
     public const string Autres = "Autres";
 
     /// <summary>Ancien nom de la sorte <see cref="Alcools"/> (jusqu'à la version 3 des données).</summary>
     public const string LegacyAperitifs = "Apéritifs";
 
     /// <summary>Sortes proposées, dans l'ordre d'affichage.</summary>
-    public static readonly string[] Categories = [Bieres, BieresSpeciales, Softs, Vins, Alcools];
+    public static readonly string[] Categories = [Bieres, BieresSpeciales, Softs, Vins, Alcools, BoissonsChaudes];
 
     public const string FirstVenueName = "Ma carte";
 
@@ -35,6 +36,7 @@ public static class DefaultData
         new() { Category = Softs, Name = "Eau plate", Glass = GlassType.Tumbler, Color = "#d6ecf7" },
         new() { Category = Softs, Name = "Eau pétillante", Glass = GlassType.Tumbler, Color = "#a9d8f0" },
         new() { Category = Softs, Name = "Coca", Glass = GlassType.Tumbler, Color = "#4a2516" },
+        new() { Category = Softs, Name = "Coca zéro", Glass = GlassType.Tumbler, Color = "#2b1610" },
         new() { Category = Softs, Name = "Limonade", Glass = GlassType.Tumbler, Color = "#f1eec4" },
         new() { Category = Softs, Name = "Jus d'orange", Glass = GlassType.Tumbler, Color = "#f6a21a" },
 
@@ -46,6 +48,11 @@ public static class DefaultData
         new() { Category = Alcools, Name = "Péket", Glass = GlassType.Shot, Color = "#e9ecd8" },
         new() { Category = Alcools, Name = "Blanc-coca", Glass = GlassType.Tumbler, Color = "#6b3a1f" },
         new() { Category = Alcools, Name = "Blanc-orange", Glass = GlassType.Tumbler, Color = "#f2b347" },
+
+        new() { Category = BoissonsChaudes, Name = "Café", Glass = GlassType.Tasse, Color = "#4b2a17" },
+        new() { Category = BoissonsChaudes, Name = "Cappuccino", Glass = GlassType.Tasse, Color = "#c8a27a" },
+        new() { Category = BoissonsChaudes, Name = "Thé", Glass = GlassType.Tasse, Color = "#c98a3a" },
+        new() { Category = BoissonsChaudes, Name = "Vin chaud", Glass = GlassType.Tasse, Color = "#9b2335" },
     ];
 
     /// <summary>Boissons rangées dans les Vins jusqu'à la version 3, maintenant dans les Alcools.</summary>
@@ -57,8 +64,7 @@ public static class DefaultData
         Templates.Select(t => KeyValuePair.Create(t.Name, t.Category))
             .Append(KeyValuePair.Create("Champagne", Vins))
             .Append(KeyValuePair.Create("Cocktail", Alcools))
-            .Append(KeyValuePair.Create("Shooter", Alcools))
-            .Append(KeyValuePair.Create("Café", Softs)),
+            .Append(KeyValuePair.Create("Shooter", Alcools)),
         StringComparer.OrdinalIgnoreCase);
 
     public static AppData Create()

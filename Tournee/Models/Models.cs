@@ -97,10 +97,11 @@ public class Venue
 /// <summary>Tout ce que l'app enregistre sur le téléphone.</summary>
 public class AppData
 {
-    public const int CurrentVersion = 5;
+    public const int CurrentVersion = 6;
 
     /// <summary>Version du format : 1 = une seule carte, 2 = une carte par lieu,
-    /// 3 = tournée en cours rangée dans chaque lieu, 4 = sorte « Apéritifs » renommée « Alcools ».</summary>
+    /// 3 = tournée en cours rangée dans chaque lieu, 4 = sorte « Apéritifs » renommée « Alcools »,
+    /// 5 = Blanc-coca et Blanc-orange en verre droit, 6 = Café des Softs vers les Boissons chaudes.</summary>
     public int Version { get; set; } = CurrentVersion;
     /// <summary>Les cartes, une par lieu. Il y en a toujours au moins une.</summary>
     public List<Venue> Venues { get; set; } = [];

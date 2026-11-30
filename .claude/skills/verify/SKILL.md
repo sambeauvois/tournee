@@ -35,7 +35,7 @@ Pièges :
   vu le 30/11/2026 dans le navigateur intégré, même sur un port neuf) : souci du navigateur, pas de l'app.
   Tester alors le hors-ligne et le bandeau « Nouvelle version » sur le site en ligne.
 - Les boîtes `confirm()` (Vider, supprimer…) bloquent l'outil : `window.confirm = () => true` avant le clic.
-- Données : `localStorage['tournee.data.v1']` (JSON, champ `Version`, actuellement 5). Sauvegarder dans
+- Données : `localStorage['tournee.data.v1']` (JSON, champ `Version`, actuellement 6). Sauvegarder dans
   `sessionStorage` avant une sonde destructive, restaurer après.
 
 ## Parcours utiles
